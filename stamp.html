@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>뽀로롱 도장 뚝딱! - 커스텀 기능 강화</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=Noto+Sans+KR:wght@500;900&family=Nanum+Pen+Script&display=swap');
+
+        :root {
+            --primary-purple: #8b5cf6;
+            --light-purple: #ede9fe;
+            --bg-purple: #f9f8ff;
+            --text-color: #4c1d95;
+        }
+
+        body {
+            font-family: 'Gaegu', cursive;
+            background-color: var(--bg-purple);
+            background-image: radial-gradient(#ddd6fe 1px, transparent 1px);
+            background-size: 40px 40px;
+            color: var(--text-color);
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .main-card {
+            background: #ffffff;
+            border: 5px solid var(--primary-purple);
+            box-shadow: 12px 12px 0px var(--primary-purple);
+            transition: all 0.3s ease;
+        }
+
+        h1, label, button {
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        input[type="text"], select {
+            font-size: 1.25rem !important;
+            padding: 1rem 1.5rem !important;
+            border-radius: 20px !important;
+        }
+
+        .shape-btn {
+            font-size: 1.1rem !important;
+            padding: 0.8rem !important;
+            border: 3px solid var(--light-purple);
+            border-radius: 20px !important;
+            background: white;
+            transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .shape-btn.active {
+            background-color: var(--primary-purple);
+            color: white;
+            border-color: var(--text-color);
+            transform: scale(1.03);
+            box-shadow: 0 8px 15px rgba(139, 92, 246, 0.2);
+        }
+
+        .canvas-container {
+            background-color: #ffffff;
+            border: 4px dashed var(--light-purple);
+            border-radius: 40px;
+            padding: 20px;
+        }
+
+        /* 컨트롤 슬라이더 공통 스타일 */
+        .slider-group {
+            background: #f5f3ff;
+            padding: 1.25rem;
+            border-radius: 25px;
+        }
+
+        input[type="range"] {
+            -webkit-appearance: none;
+            height: 10px;
+            background: var(--light-purple);
+            border-radius: 10px;
+            width: 100%;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 24px;
+            height: 24px;
+            background: var(--primary-purple);
+            border-radius: 50%;
+            cursor: pointer;
+            border: 3px solid white;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        .btn-action {
+            transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .btn-action:active { transform: scale(0.92); }
+
+        #toast {
+            visibility: hidden;
+            background-color: var(--text-color);
+            color: #fff;
+            text-align: center;
+            border-radius: 50px;
+            padding: 16px 32px;
+            position: fixed;
+            z-index: 100;
+            left: 50%;
+            bottom: 50px;
+            transform: translateX(-50%);
+            font-size: 1.2rem;
+            box-shadow: 0 10px 30px rgba(76, 29, 149, 0.3);
+        }
+        #toast.show { visibility: visible; animation: popin 0.4s, popout 0.4s 2.6s; }
+        
+        @keyframes popin { from {bottom: 0; opacity: 0;} to {bottom: 50px; opacity: 1;} }
+        @keyframes popout { from {bottom: 50px; opacity: 1;} to {bottom: 0; opacity: 0;} }
+
+        .color-dot {
+            width: 38px;
+            height: 38px;
+            border-radius: 12px;
+            border: 4px solid white;
+            box-shadow: 0 3px 6px rgba(0,0,0,0.08);
+            cursor: pointer;
+        }
+        .color-dot.active { border-color: var(--text-color); transform: scale(1.1); }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+    <div class="main-card p-6 md:p-8 rounded-[50px] max-w-lg w-full relative my-8">
+        <div class="absolute -top-7 left-1/2 -translate-x-1/2 bg-white px-8 py-3 rounded-full border-4 border-purple-500 font-bold text-purple-600 shadow-lg text-xl">
+            뽀로롱~🪄
+        </div>
+
+        <header class="text-center mb-8 mt-4">
+            <h1 class="text-4xl font-bold text-purple-700 tracking-tight mb-2">✨ 뽀로롱 도장 뚝딱! ✨</h1>
+            <p class="text-lg text-purple-400 font-bold">내 취향대로 만드는 도장</p>
+        </header>
+        
+        <div class="space-y-6">
+            <!-- 텍스트 입력 -->
+            <div class="bg-purple-50 p-5 rounded-[30px]">
+                <label class="block text-xl font-bold text-purple-600 mb-2 ml-1">누구의 도장인가요?</label>
+                <input type="text" id="nameInput" maxlength="4" placeholder="이름을 입력해요!" 
+                    class="w-full border-none rounded-2xl focus:ring-4 focus:ring-purple-200 outline-none font-bold text-purple-800 placeholder-purple-200 transition-all shadow-sm">
+            </div>
+
+            <!-- 모양 선택 -->
+            <div>
+                <label class="block text-xl font-bold text-purple-600 mb-3 ml-1">도장 모양</label>
+                <div class="grid grid-cols-2 gap-3">
+                    <button data-shape="oval" class="shape-btn active font-bold text-purple-700">동글동글 타원</button>
+                    <button data-shape="square" class="shape-btn font-bold text-purple-700">반듯반듯 사각</button>
+                    <button data-shape="brush-oval" class="shape-btn font-bold text-purple-700">🖌️ 전통 타원</button>
+                    <button data-shape="brush-square" class="shape-btn font-bold text-purple-700">🖌️ 전통 사각</button>
+                </div>
+            </div>
+
+            <!-- 상세 조절 슬라이더들 -->
+            <div class="space-y-3">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div class="slider-group">
+                        <label class="block text-lg font-bold text-purple-600 mb-2">글씨체</label>
+                        <select id="fontFamily" class="w-full border-none bg-white rounded-xl font-bold text-purple-700 outline-none cursor-pointer shadow-sm p-2 text-base">
+                            <option value="'Gaegu', cursive">개구쟁이체</option>
+                            <option value="'Nanum Pen Script', cursive">손글씨 펜체</option>
+                            <option value="'Noto Sans KR', sans-serif">또박또박 고딕</option>
+                        </select>
+                    </div>
+                    <div class="slider-group">
+                        <label class="block text-lg font-bold text-purple-600 mb-1">글자 크기</label>
+                        <input type="range" id="fontSizeAdjust" min="40" max="150" value="80">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div class="slider-group">
+                        <label class="block text-lg font-bold text-purple-600 mb-1">테두리 굵기</label>
+                        <input type="range" id="borderWidthAdjust" min="2" max="30" value="14">
+                    </div>
+                    <div class="slider-group">
+                        <label class="block text-lg font-bold text-purple-600 mb-1">도장 전체 크기</label>
+                        <input type="range" id="stampScaleAdjust" min="0.5" max="1.2" step="0.05" value="1.0">
+                    </div>
+                </div>
+            </div>
+
+            <!-- 컬러 팔레트 -->
+            <div class="bg-white p-5 rounded-[30px] border-2 border-purple-50">
+                <div class="flex justify-between items-center mb-3">
+                    <label class="block text-xl font-bold text-purple-600 ml-1">도장 색깔</label>
+                    <div id="currentColorDisplay" class="w-9 h-9 rounded-full border-4 border-white shadow-md" style="background-color: #8b5cf6;"></div>
+                </div>
+                <div class="flex flex-wrap gap-2 justify-between" id="palette">
+                    <div class="color-dot bg-[#8b5cf6] active" data-color="#8b5cf6"></div>
+                    <div class="color-dot bg-[#d946ef]" data-color="#d946ef"></div>
+                    <div class="color-dot bg-[#f43f5e]" data-color="#f43f5e"></div>
+                    <div class="color-dot bg-[#f59e0b]" data-color="#f59e0b"></div>
+                    <div class="color-dot bg-[#10b981]" data-color="#10b981"></div>
+                    <div class="color-dot bg-[#3b82f6]" data-color="#3b82f6"></div>
+                    <div class="color-dot bg-[#1f2937]" data-color="#1f2937"></div>
+                </div>
+            </div>
+
+            <!-- 미리보기 영역 -->
+            <div class="canvas-container flex justify-center items-center py-8">
+                <canvas id="stampCanvas" width="320" height="380"></canvas>
+            </div>
+
+            <!-- 하단 버튼 -->
+            <div class="flex gap-4 pt-2">
+                <button id="clearBtn" class="btn-action w-20 bg-purple-100 hover:bg-purple-200 text-purple-500 rounded-[25px] flex items-center justify-center py-5">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                </button>
+                <button id="downloadBtn" class="btn-action flex-1 bg-purple-600 hover:bg-purple-700 text-white font-bold py-5 rounded-[25px] shadow-xl shadow-purple-100 text-2xl flex items-center justify-center gap-3">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
+                    저장하기
+                </button>
+                <button id="shareBtn" class="btn-action w-20 bg-yellow-400 hover:bg-yellow-500 text-white rounded-[25px] flex items-center justify-center py-5 shadow-lg shadow-yellow-100">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" /></svg>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast">메시지</div>
+    <input type="color" id="stampColor" value="#8b5cf6" class="hidden">
+
+    <script>
+        const canvas = document.getElementById('stampCanvas');
+        const ctx = canvas.getContext('2d');
+        const nameInput = document.getElementById('nameInput');
+        const stampColorInput = document.getElementById('stampColor');
+        const fontSizeInput = document.getElementById('fontSizeAdjust');
+        const borderWidthInput = document.getElementById('borderWidthAdjust');
+        const stampScaleInput = document.getElementById('stampScaleAdjust');
+        const fontFamilySelect = document.getElementById('fontFamily');
+        const shapeBtns = document.querySelectorAll('.shape-btn');
+        const clearBtn = document.getElementById('clearBtn');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const shareBtn = document.getElementById('shareBtn');
+        const colorDots = document.querySelectorAll('.color-dot');
+        const toast = document.getElementById('toast');
+        const currentColorDisplay = document.getElementById('currentColorDisplay');
+
+        let currentShape = 'oval';
+
+        function showToast(msg) {
+            toast.innerText = msg;
+            toast.classList.add("show");
+            setTimeout(() => { toast.classList.remove("show"); }, 3000);
+        }
+
+        function drawStamp() {
+            const name = nameInput.value.trim();
+            const color = stampColorInput.value;
+            const userFontSize = parseInt(fontSizeInput.value);
+            const borderWidth = parseInt(borderWidthInput.value);
+            const scale = parseFloat(stampScaleInput.value);
+            const font = fontFamilySelect.value;
+            
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.filter = 'none';
+
+            if (!name) {
+                ctx.font = "24px 'Gaegu'";
+                ctx.fillStyle = "#ddd6fe";
+                ctx.textAlign = "center";
+                ctx.fillText("✨ 이름을 입력해봐요! ✨", canvas.width/2, canvas.height/2);
+                return;
+            }
+
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+            ctx.strokeStyle = color;
+            ctx.fillStyle = color;
+            
+            ctx.save();
+            ctx.translate(centerX, centerY);
+            ctx.scale(scale, scale);
+            ctx.translate(-centerX, -centerY);
+
+            if (currentShape.includes('brush')) {
+                ctx.filter = 'contrast(150%) blur(0.2px)';
+                drawTraditionalBorder(currentShape, centerX, centerY, color, borderWidth);
+            } else {
+                ctx.lineWidth = borderWidth;
+                ctx.lineJoin = 'round';
+                if (currentShape === 'oval') {
+                    ctx.beginPath();
+                    ctx.ellipse(centerX, centerY, 70, 125, 0, 0, 2 * Math.PI);
+                    ctx.stroke();
+                } else {
+                    ctx.beginPath();
+                    ctx.roundRect(centerX - 115, centerY - 115, 230, 230, 20);
+                    ctx.stroke();
+                }
+            }
+
+            ctx.filter = 'none';
+            if (currentShape.includes('square')) {
+                drawSquareText(name, centerX, centerY, userFontSize, font);
+            } else {
+                drawVerticalText(name, centerX, centerY, userFontSize, font);
+            }
+
+            ctx.restore();
+        }
+
+        function drawTraditionalBorder(type, cx, cy, color, baseWidth) {
+            ctx.lineWidth = baseWidth * 0.7;
+            ctx.lineCap = 'round';
+            const rx = type.includes('oval') ? 70 : 115;
+            const ry = type.includes('oval') ? 125 : 115;
+            const steps = 150;
+            const points = [];
+
+            for (let i = 0; i <= steps; i++) {
+                const angle = (i / steps) * Math.PI * 2;
+                let x, y;
+                if (type.includes('oval')) {
+                    x = cx + Math.cos(angle) * rx;
+                    y = cy + Math.sin(angle) * ry;
+                } else {
+                    const t = angle;
+                    const s = 1 / Math.max(Math.abs(Math.cos(t)), Math.abs(Math.sin(t)));
+                    x = cx + Math.cos(t) * rx * s;
+                    y = cy + Math.sin(t) * ry * s;
+                }
+                const noise = (Math.random() - 0.5) * (baseWidth * 0.4);
+                points.push({ x: x + noise, y: y + noise });
+            }
+
+            ctx.beginPath();
+            ctx.moveTo(points[0].x, points[0].y);
+            for (let i = 1; i < points.length; i++) {
+                ctx.lineTo(points[i].x, points[i].y);
+                if (i % 12 === 0) {
+                    ctx.lineWidth = (baseWidth * 0.5) + Math.random() * (baseWidth * 0.6);
+                    ctx.stroke();
+                    ctx.beginPath();
+                    ctx.moveTo(points[i].x, points[i].y);
+                }
+            }
+            ctx.stroke();
+        }
+
+        function drawVerticalText(name, cx, cy, baseSize, font) {
+            let fontSize = baseSize;
+            if (name.length === 4) fontSize *= 0.85;
+            else if (name.length === 1) fontSize *= 1.3;
+
+            ctx.font = `bold ${fontSize}px ${font}`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+
+            const chars = name.split('');
+            const gap = fontSize * 1.1;
+            const startY = cy - ((chars.length - 1) * gap) / 2;
+
+            chars.forEach((char, index) => {
+                ctx.fillText(char, cx, startY + (index * gap));
+            });
+        }
+
+        function drawSquareText(name, cx, cy, baseSize, font) {
+            const chars = name.split('');
+            if (chars.length <= 2) {
+                drawVerticalText(name, cx, cy, baseSize * 1.2, font);
+            } else {
+                let fontSize = baseSize * 1.15;
+                ctx.font = `bold ${fontSize}px ${font}`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                const offset = fontSize * 0.55;
+                if (chars[0]) ctx.fillText(chars[0], cx + offset, cy - offset);
+                if (chars[1]) ctx.fillText(chars[1], cx + offset, cy + offset);
+                if (chars[2]) ctx.fillText(chars[2], cx - offset, cy - offset);
+                if (chars[3]) ctx.fillText(chars[3], cx - offset, cy + offset);
+            }
+        }
+
+        shapeBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                currentShape = btn.getAttribute('data-shape');
+                shapeBtns.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                drawStamp();
+            });
+        });
+
+        colorDots.forEach(dot => {
+            dot.addEventListener('click', () => {
+                const color = dot.getAttribute('data-color');
+                stampColorInput.value = color;
+                currentColorDisplay.style.backgroundColor = color;
+                colorDots.forEach(d => d.classList.remove('active'));
+                dot.classList.add('active');
+                drawStamp();
+            });
+        });
+
+        [nameInput, fontSizeInput, borderWidthInput, stampScaleInput, fontFamilySelect].forEach(el => {
+            el.addEventListener('input', drawStamp);
+        });
+
+        clearBtn.addEventListener('click', () => {
+            nameInput.value = '';
+            drawStamp();
+            showToast("깨끗하게 지웠어요! ✨");
+        });
+
+        downloadBtn.addEventListener('click', () => {
+            if (!nameInput.value.trim()) { showToast("이름을 써주세요! ✍️"); return; }
+            const link = document.createElement('a');
+            link.download = `뽀로롱_${nameInput.value}.png`;
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+            showToast("도장이 앨범에 저장됐어요! 🎉");
+        });
+
+        shareBtn.addEventListener('click', async () => {
+            if (!nameInput.value.trim()) { showToast("이름을 써주세요! ✍️"); return; }
+            canvas.toBlob(async (blob) => {
+                const file = new File([blob], `뽀로롱도장.png`, { type: 'image/png' });
+                if (navigator.share && navigator.canShare({ files: [file] })) {
+                    try {
+                        await navigator.share({ files: [file], title: '뽀로롱 도장 뚝딱!', text: '내가 만든 귀여운 도장이야!' });
+                    } catch (e) { if (e.name !== 'AbortError') showToast("공유 실패 😢"); }
+                } else { showToast("공유를 지원하지 않는 브라우저예요."); }
+            });
+        });
+
+        window.onload = () => {
+            document.fonts.ready.then(drawStamp);
+        };
+    </script>
+</body>
+</html>
